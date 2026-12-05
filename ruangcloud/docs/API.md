@@ -11,7 +11,7 @@ Tukar email + kata sandi menjadi token:
 ```bash
 curl -X POST http://localhost:8080/api/login \
   -H "Content-Type: application/json" \
-  -d '{"email": "naufal@ruangcloud.id", "password": "ruangcloud2026"}'
+  -d '{"email": "email@contoh.id", "password": "kata-sandi-kamu"}'
 ```
 
 Jawaban: `{ "token": "...", "user": { ... } }`.
