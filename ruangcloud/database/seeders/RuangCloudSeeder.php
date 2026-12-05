@@ -11,6 +11,11 @@ class RuangCloudSeeder extends Seeder
 {
     public function run(): void
     {
+        $demoPassword = env('RUANGCLOUD_DEMO_PASSWORD');
+        if (! $demoPassword) {
+            throw new \RuntimeException('RUANGCLOUD_DEMO_PASSWORD belum diisi di file .env');
+        }
+
         $gb = 1024 ** 3;
 
         $users = [
@@ -25,7 +30,7 @@ class RuangCloudSeeder extends Seeder
             $user = User::firstOrNew(['email' => $email]);
             $user->forceFill([
                 'name'        => $name,
-                'password'    => Hash::make('ruangcloud2026'),
+                'password'    => Hash::make($demoPassword),
                 'role'        => $role,
                 'quota_bytes' => $quotaGb * $gb,
                 'is_active'   => $active,
