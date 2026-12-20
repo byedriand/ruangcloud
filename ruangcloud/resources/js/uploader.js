@@ -160,7 +160,7 @@ function syncCardVisibility() {
 export function updateTransferBadge() {
     const badge = $('#transfer-badge');
     if (!badge) return;
-    const uploads = [...jobs.values()].filter((job) => job.state !== 'done').length;
+    const uploads = [...jobs.values()].filter((job) => job.state !== 'done' && job.state !== 'error').length;
     const downloads = document.querySelectorAll('[data-dl-row]').length;
     const total = uploads + downloads;
     badge.textContent = String(total);
@@ -297,7 +297,7 @@ function paint(job) {
         }
         const meta = box.querySelector('.ju-meta'); if (meta && job.meta) meta.textContent = job.meta;
         const label = box.querySelector('.ju-toggle-label');
-        if (label) label.textContent = (job.paused || job.state === 'needs-file') ? 'Lanjutkan' : 'Jeda';
+        if (label) label.textContent = job.state === 'error' ? 'Coba lagi' : (job.paused || job.state === 'needs-file') ? 'Lanjutkan' : 'Jeda';
         const iconPause = box.querySelector('.ju-icon-pause'); if (iconPause) iconPause.hidden = job.paused || job.state === 'needs-file';
         const iconResume = box.querySelector('.ju-icon-resume'); if (iconResume) iconResume.hidden = !(job.paused || job.state === 'needs-file');
     });
@@ -379,8 +379,8 @@ export async function startUpload(file, { folderId, handle } = {}) {
         await attachSession(job);
     } catch (error) {
         job.state = 'error'; job.meta = error.message || 'Gagal memulai unggahan';
-        paint(job); notify(job.meta);
-        setTimeout(() => destroyJob(job), 3000);
+        paint(job); updateTransferBadge();
+        window.notify?.(job.meta, 6000);
         return;
     }
     runJob(job);
@@ -615,7 +615,20 @@ export function toggleUpload(cid) {
         return;
     }
 
-    if (job.state === 'error') { job.resumeWait?.(); return; }
+    if (job.state === 'error') {
+        if (job.resumeWait) { job.resumeWait(); return; }
+        job.state = 'uploading';
+        job.meta = 'Mencoba lagi…';
+        paint(job); updateTransferBadge();
+        attachSession(job)
+            .then(() => runJob(job))
+            .catch((error) => {
+                job.state = 'error'; job.meta = error.message || 'Gagal memulai unggahan';
+                paint(job); updateTransferBadge();
+                window.notify?.(job.meta, 6000);
+            });
+        return;
+    }
     setPaused(job, !job.paused);
 }
 
