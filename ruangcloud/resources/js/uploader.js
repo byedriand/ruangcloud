@@ -283,7 +283,16 @@ export async function startUpload(file, { folderId, handle } = {}) {
     if (file.size > MAX_SIZE) return notify('Maksimum 5 GB per file');
 
     const fingerprint = await fingerprintOf(file);
-    if ([...jobs.values()].some((job) => job.fingerprint === fingerprint)) {
+    const existing = [...jobs.values()].find((job) => job.fingerprint === fingerprint);
+    if (existing) {
+        // File yang sama diseret/dipilih lagi saat unggahannya terhenti:
+        // langsung lanjutkan job lama dari chunk terakhir, bukan antrean baru.
+        if (existing.state === 'needs-file') {
+            if (handle) existing.handle = handle;
+            notify(`Melanjutkan unggahan "${file.name}"`);
+            resumeWithFile(existing, file);
+            return;
+        }
         return notify(`"${file.name}" sudah ada di antrean unggahan`);
     }
 
@@ -507,6 +516,19 @@ export function toggleUpload(cid) {
 
     if (job.state === 'needs-file') {
         if (job.handle) { resumeFromHandle(job); return; }
+        if (window.showOpenFilePicker) {
+            window.showOpenFilePicker()
+                .then(async ([handle]) => {
+                    const file = await handle.getFile();
+                    if (file.name !== job.name || file.size !== job.size) {
+                        return notify('File yang dipilih harus sama persis (nama & ukuran) dengan unggahan awal');
+                    }
+                    job.handle = handle;
+                    resumeWithFile(job, file);
+                })
+                .catch(() => { /* pengguna membatalkan */ });
+            return;
+        }
         const input = document.createElement('input');
         input.type = 'file';
         input.onchange = async () => {
