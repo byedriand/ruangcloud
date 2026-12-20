@@ -22,6 +22,11 @@ Route::get('/', [LandingController::class, 'index'])->name('landing');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.store');
+// Pintu masuk administrator tersembunyi (tidak ditautkan dari halaman mana
+// pun): akun admin hanya bisa masuk lewat sini, akun pengguna hanya lewat
+// /login biasa.
+Route::get('/admin/masuk', [AuthController::class, 'showAdminLogin'])->name('admin.login');
+Route::post('/admin/masuk', [AuthController::class, 'loginAdmin'])->middleware('throttle:10,1')->name('admin.login.store');
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 Route::post('/register', [AuthController::class, 'register'])->name('register.store');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');

@@ -651,7 +651,6 @@ document.addEventListener('click', (event) => {
             if (modal) modal.hidden = false;
             break;
         }
-        case 'set-role': setRole(target.dataset.role); break;
     }
 });
 
@@ -737,26 +736,21 @@ document.addEventListener('drop', async (event) => {
     }
 });
 
-/* ---------- Halaman login: pilih peran ---------- */
-function setRole(role) {
-    const form = $('#login-form');
-    if (!form) return;
-    const admin = role === 'admin';
-
-    $('#role-input').value = role;
-    $('#submit-label').textContent = admin ? 'Administrator' : 'Pengguna';
-
-    $$('[data-role]').forEach((button) => {
-        const on = button.dataset.role === role;
-        button.classList.toggle('bg-gradient-to-r', on);
-        button.classList.toggle('from-emerald-500', on);
-        button.classList.toggle('to-teal-400', on);
-        button.classList.toggle('text-white', on);
-        button.classList.toggle('shadow-lg', on);
-        button.classList.toggle('shadow-emerald-500/30', on);
-        button.classList.toggle('text-slate-500', !on);
+/* ---------- Pintu admin tersembunyi ----------
+   Klik logo RuangCloud di panel login 5 kali berurutan untuk membuka
+   halaman masuk administrator. Tidak ada tautan/tombol yang terlihat. */
+(function () {
+    const trigger = document.getElementById('secret-admin-trigger');
+    if (!trigger?.dataset.adminUrl) return;
+    let clicks = 0;
+    let timer = null;
+    trigger.addEventListener('click', () => {
+        clicks += 1;
+        clearTimeout(timer);
+        timer = setTimeout(() => { clicks = 0; }, 2000);
+        if (clicks >= 5) window.location.href = trigger.dataset.adminUrl;
     });
-}
+})();
 
 renderFiles();
 

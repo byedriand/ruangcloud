@@ -43,7 +43,7 @@
   <div class="relative z-10 flex w-full max-w-[1060px] items-center justify-between pb-4">
     <div class="lg:hidden"><x-brand /></div>
     <div class="ml-auto flex items-center gap-4">
-      <a href="{{ route('register') }}" class="text-xs font-bold text-[#078d6d] hover:underline">Daftar akun baru</a>
+      @unless ($adminMode ?? false)<a href="{{ route('register') }}" class="text-xs font-bold text-[#078d6d] hover:underline">Daftar akun baru</a>@endunless
       <a href="{{ route('landing') }}" class="flex items-center gap-1.5 rounded-full border border-white/70 bg-white/55 px-3.5 py-2 text-xs font-semibold text-[#5b6d67] shadow-[inset_0_1px_0_rgba(255,255,255,.8)] backdrop-blur-md transition hover:bg-white/85 hover:text-[#078d6d]"><x-icon name="chevron" class="h-3.5 w-3.5 rotate-180" /> Kembali</a>
     </div>
   </div>
@@ -56,7 +56,7 @@
       <div class="absolute -bottom-40 -right-28 h-[420px] w-[420px] rounded-full border-[64px] border-white/[.03]"></div>
 
       <div class="relative z-10 flex items-center justify-between">
-        <x-brand :light="true" />
+        <div id="secret-admin-trigger" class="cursor-pointer select-none" @unless($adminMode ?? false) data-admin-url="{{ route('admin.login') }}" @endunless title="RuangCloud"><x-brand :light="true" /></div>
         <span class="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-[11px] font-bold text-[#a7e8d5] backdrop-blur-md"><span class="h-1.5 w-1.5 rounded-full bg-[#33d4ad] ring-4 ring-[#33d4ad]/15"></span> Sistem normal</span>
       </div>
 
@@ -91,16 +91,16 @@
     <div class="relative flex flex-col justify-center px-6 py-10 sm:px-10 xl:px-14">
       <p class="text-xs font-bold uppercase tracking-wider text-[#078d6d]">Selamat datang kembali</p>
       <h2 class="mt-2 text-[32px] font-extrabold leading-tight tracking-[-0.04em] text-[#16241f]">Masuk ke <span class="grad-text">RuangCloud</span></h2>
-      <p class="mt-2 text-sm leading-5 text-[#64748b]">Pilih peran untuk melihat demo dashboard yang sesuai.</p>
+      <p class="mt-2 text-sm leading-5 text-[#64748b]">{{ ($adminMode ?? false) ? 'Area khusus administrator RuangCloud.' : 'Masuk untuk mengelola file dan penyimpananmu.' }}</p>
 
-      <div class="mt-7 grid grid-cols-2 gap-2 rounded-2xl border border-white/70 bg-white/45 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,.8)] backdrop-blur-md">
-        <button type="button" data-action="set-role" data-role="user" class="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 px-3 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-500/30 transition"><x-icon name="users" class="h-4 w-4" /> Pengguna</button>
-        <button type="button" data-action="set-role" data-role="admin" class="flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-bold text-slate-500 transition"><x-icon name="activity" class="h-4 w-4" /> Administrator</button>
-      </div>
+      @if ($adminMode ?? false)
+        <div class="mt-7 flex items-center gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/70 px-4 py-3 text-sm font-bold text-emerald-800">
+          <x-icon name="activity" class="h-4.5 w-4.5" /> Mode Administrator
+        </div>
+      @endif
 
-      <form id="login-form" method="POST" action="{{ route('login.store') }}" class="mt-6 space-y-4">
+      <form id="login-form" method="POST" action="{{ ($adminMode ?? false) ? route('admin.login.store') : route('login.store') }}" class="mt-6 space-y-4">
         @csrf
-        <input type="hidden" id="role-input" name="role" value="{{ old('role', 'user') }}">
 
         <label class="block">
           <span class="mb-2 block text-xs font-bold text-[#334155]">Alamat email</span>
@@ -126,12 +126,14 @@
           <a href="{{ route('password.request') }}" class="font-bold text-[#078d6d] hover:underline">Lupa kata sandi?</a>
         </div>
 
-        <button type="submit" class="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-sm font-extrabold text-white shadow-[0_16px_35px_rgba(16,185,129,.35)] transition hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0">Masuk sebagai <span id="submit-label">Pengguna</span> <x-icon name="chevron" class="h-4 w-4" /></button>
+        <button type="submit" class="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-sm font-extrabold text-white shadow-[0_16px_35px_rgba(16,185,129,.35)] transition hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0">Masuk sebagai <span id="submit-label">{{ ($adminMode ?? false) ? 'Administrator' : 'Pengguna' }}</span> <x-icon name="chevron" class="h-4 w-4" /></button>
       </form>
+      @unless ($adminMode ?? false)
       <p class="mt-6 text-center text-xs text-[#64748b]">
         Belum punya akun?
         <a href="{{ route('register') }}" class="font-bold text-[#078d6d] hover:underline">Daftar sekarang</a>
       </p>
+      @endunless
     </div>
   </div>
 </div>

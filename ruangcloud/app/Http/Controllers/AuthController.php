@@ -18,7 +18,15 @@ class AuthController extends Controller
         if (Auth::check()) {
             return redirect()->route(Auth::user()->role === 'admin' ? 'admin' : 'dashboard');
         }
-        return view('auth.login');
+        return view('auth.login', ['adminMode' => false]);
+    }
+
+    public function showAdminLogin()
+    {
+        if (Auth::check()) {
+            return redirect()->route(Auth::user()->role === 'admin' ? 'admin' : 'dashboard');
+        }
+        return view('auth.login', ['adminMode' => true]);
     }
 
     public function showRegister()
@@ -64,6 +72,16 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
+        return $this->attemptLogin($request, adminOnly: false);
+    }
+
+    public function loginAdmin(Request $request)
+    {
+        return $this->attemptLogin($request, adminOnly: true);
+    }
+
+    private function attemptLogin(Request $request, bool $adminOnly)
+    {
         $credentials = $request->validate([
             'email'    => ['required', 'email'],
             'password' => ['required'],
@@ -76,9 +94,18 @@ class AuthController extends Controller
                 ->onlyInput('email');
         }
 
-        $request->session()->regenerate();
-
         $user = Auth::user();
+
+        // Pintu terpisah: admin tidak bisa masuk lewat /login publik, dan
+        // pengguna biasa tidak bisa masuk lewat pintu admin tersembunyi.
+        if (($user->role === 'admin') !== $adminOnly) {
+            Auth::logout();
+            return back()
+                ->withErrors(['email' => 'Email atau kata sandi salah, atau akun tidak aktif.'])
+                ->onlyInput('email');
+        }
+
+        $request->session()->regenerate();
         ActivityLog::record('login', Str::before($user->name, ' ') . ' masuk ke sistem');
 
         return redirect()->route($user->role === 'admin' ? 'admin' : 'dashboard')
