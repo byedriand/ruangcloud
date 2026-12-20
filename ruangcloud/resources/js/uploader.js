@@ -247,7 +247,7 @@ function setPaused(job, paused) {
 /* ---------------- Siklus job ---------------- */
 function destroyJob(job) {
     jobs.delete(job.cid);
-    if (job.sessionId) idbDel(job.sessionId);
+    if (job.sessionId) { idbDel(job.sessionId); idbDel(`${job.sessionId}:handle`); }
     saveReg();
     removeUI(job);
 }
@@ -269,11 +269,15 @@ async function attachSession(job) {
     // jalan; bila halaman dimuat ulang, pengguna diminta memilih file yang
     // sama dan server melanjutkan dari chunk terakhir (fingerprint).
     if (job.file && job.size <= 200 * 1024 * 1024) await idbPut(job.sessionId, job.file);
+    // Handle file (Chrome/Edge): hanya penunjuk ke file di disk, bukan isinya,
+    // jadi file sebesar apa pun bisa dilanjutkan setelah pindah halaman /
+    // reload tanpa memilih ulang lewat pemilih file.
+    if (job.handle) await idbPut(`${job.sessionId}:handle`, job.handle);
     saveReg();
     paint(job);
 }
 
-export async function startUpload(file) {
+export async function startUpload(file, { folderId, handle } = {}) {
     if (!file) return;
     if (file.size === 0) return notify('File kosong tidak dapat diunggah');
     if (file.size > MAX_SIZE) return notify('Maksimum 5 GB per file');
@@ -286,7 +290,8 @@ export async function startUpload(file) {
     const job = {
         cid: newCid(), sessionId: null, file, fingerprint,
         name: file.name, size: file.size, mime: file.type, lastModified: file.lastModified,
-        folderId: currentFolderId(), paused: false, cancelled: false,
+        folderId: folderId !== undefined ? folderId : currentFolderId(), handle: handle || null,
+        paused: false, cancelled: false,
         received: new Set(), chunkSize: CHUNK_FALLBACK, totalChunks: 0,
         state: 'uploading', meta: 'Menyiapkan unggahan…', controller: null,
         speed: { lastTime: 0, lastReceived: 0, ema: 0 },
@@ -459,11 +464,49 @@ async function completeJob(job, callComplete) {
     }, 900);
 }
 
+async function resumeWithFile(job, file) {
+    job.file = file;
+    job.fingerprint = await fingerprintOf(file);
+    job.state = 'uploading';
+    job.meta = 'Melanjutkan unggahan…';
+    paint(job);
+    try {
+        await attachSession(job);
+    } catch (error) {
+        job.state = 'needs-file';
+        job.meta = 'Terhenti — klik Lanjutkan untuk melanjutkan';
+        paint(job); notify(error.message || 'Gagal melanjutkan sesi');
+        return;
+    }
+    runJob(job);
+}
+
+/* Lanjutkan dari handle tersimpan: browser cukup minta izin baca sekali,
+   tanpa membuka pemilih file. Bila izin ditolak / file sudah berpindah,
+   jatuh ke pemilih file biasa. */
+async function resumeFromHandle(job) {
+    try {
+        let permission = await job.handle.queryPermission?.({ mode: 'read' });
+        if (permission !== 'granted') permission = await job.handle.requestPermission?.({ mode: 'read' });
+        if (permission !== 'granted') throw new Error('izin ditolak');
+        const file = await job.handle.getFile();
+        if (file.name !== job.name || file.size !== job.size) throw new Error('file berubah');
+        await resumeWithFile(job, file);
+    } catch {
+        job.handle = null;
+        job.meta = 'Terhenti — klik Lanjutkan & pilih file yang sama untuk melanjutkan';
+        paint(job);
+        notify('Izin baca file tidak diberikan, pilih file yang sama untuk melanjutkan');
+        toggleUpload(job.cid);
+    }
+}
+
 export function toggleUpload(cid) {
     const job = jobs.get(cid);
     if (!job || job.state === 'done') return;
 
     if (job.state === 'needs-file') {
+        if (job.handle) { resumeFromHandle(job); return; }
         const input = document.createElement('input');
         input.type = 'file';
         input.onchange = async () => {
@@ -472,19 +515,7 @@ export function toggleUpload(cid) {
             if (file.name !== job.name || file.size !== job.size) {
                 return notify('File yang dipilih harus sama persis (nama & ukuran) dengan unggahan awal');
             }
-            job.file = file;
-            job.fingerprint = await fingerprintOf(file);
-            job.state = 'uploading';
-            job.meta = 'Melanjutkan unggahan…';
-            paint(job);
-            try {
-                await attachSession(job);
-            } catch (error) {
-                job.state = 'needs-file'; job.meta = 'Terhenti — file belum dipilih';
-                paint(job); notify(error.message || 'Gagal melanjutkan sesi');
-                return;
-            }
-            runJob(job);
+            resumeWithFile(job, file);
         };
         input.click();
         return;
@@ -534,11 +565,35 @@ export async function restoreUploads() {
             ensureUI(job);
             if (job.paused) setPaused(job, true);
             runJob(job);
-        } else {
-            job.state = 'needs-file';
-            job.meta = 'Terhenti — klik Lanjutkan & pilih file yang sama untuk melanjutkan';
-            ensureUI(job);
+            continue;
         }
+        const handle = await idbGet(`${entry.sessionId}:handle`);
+        if (handle && typeof handle.getFile === 'function') {
+            job.handle = handle;
+            ensureUI(job);
+            // Izin baca masih berlaku (mis. baru pindah halaman): lanjut
+            // otomatis tanpa klik apa pun. Bila browser minta izin ulang,
+            // cukup klik Lanjutkan -- tetap tanpa pemilih file.
+            let permission = null;
+            try { permission = await handle.queryPermission?.({ mode: 'read' }); } catch { permission = null; }
+            if (permission === 'granted' && !job.paused) {
+                try {
+                    const file = await handle.getFile();
+                    if (file.name === job.name && file.size === job.size) {
+                        job.file = file;
+                        runJob(job);
+                        continue;
+                    }
+                } catch { /* jatuh ke needs-file di bawah */ }
+            }
+            job.state = 'needs-file';
+            job.meta = 'Terhenti — klik Lanjutkan untuk melanjutkan';
+            paint(job);
+            continue;
+        }
+        job.state = 'needs-file';
+        job.meta = 'Terhenti — klik Lanjutkan & pilih file yang sama untuk melanjutkan';
+        ensureUI(job);
     }
     saveReg();
     syncCardVisibility();

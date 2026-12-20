@@ -678,16 +678,62 @@ document.addEventListener('change', (event) => {
     }
 });
 
-// Drag & drop ke area unggah.
-document.addEventListener('dragover', (event) => {
-    if (event.target.closest?.('#drop-zone')) event.preventDefault();
-});
-document.addEventListener('drop', (event) => {
-    if (!event.target.closest?.('#drop-zone')) return;
+/* Memilih file lewat File System Access API (Chrome/Edge) memberi handle
+   file yang bisa disimpan, sehingga unggahan file besar dapat dilanjutkan
+   setelah pindah halaman tanpa memilih ulang. Browser lain memakai input
+   file biasa. */
+document.addEventListener('click', async (event) => {
+    if (!event.target.closest?.('#drop-zone') || !window.showOpenFilePicker) return;
     event.preventDefault();
-    const files = [...(event.dataTransfer?.files || [])];
+    let handles;
+    try {
+        handles = await window.showOpenFilePicker({ multiple: true });
+    } catch { return; /* pengguna membatalkan */ }
     setUploadModal(false);
-    files.forEach((file) => startUpload(file));
+    for (const handle of handles) {
+        try { startUpload(await handle.getFile(), { handle }); } catch { /* abaikan */ }
+    }
+});
+
+/* Seret file dari komputer (Explorer/Finder) langsung ke halaman:
+   - jatuhkan di kartu folder / breadcrumb folder = unggah ke folder itu;
+   - jatuhkan di area unggah atau area lain halaman = unggah ke folder
+     yang sedang dibuka. */
+const isOsFileDrag = (event) => [...(event.dataTransfer?.types || [])].includes('Files');
+
+document.addEventListener('dragover', (event) => {
+    if (!isOsFileDrag(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    const target = event.target.closest?.('[data-drop-folder]');
+    $$('[data-drop-folder]').forEach((el) => el.classList.toggle('drop-active', el === target));
+});
+document.addEventListener('dragleave', (event) => {
+    if (isOsFileDrag(event) && !event.relatedTarget) {
+        $$('[data-drop-folder]').forEach((el) => el.classList.remove('drop-active'));
+    }
+});
+document.addEventListener('drop', async (event) => {
+    if (!isOsFileDrag(event)) return;
+    event.preventDefault();
+    $$('[data-drop-folder]').forEach((el) => el.classList.remove('drop-active'));
+    const folderEl = event.target.closest?.('[data-drop-folder]');
+    const folderId = folderEl
+        ? (folderEl.dataset.dropFolder === 'root' ? null : Number(folderEl.dataset.dropFolder))
+        : undefined; // undefined = folder yang sedang dibuka
+    setUploadModal(false);
+    const items = [...(event.dataTransfer?.items || [])].filter((item) => item.kind === 'file');
+    if (items.length === 0) {
+        [...(event.dataTransfer?.files || [])].forEach((file) => startUpload(file, { folderId }));
+        return;
+    }
+    for (const item of items) {
+        let handle = null;
+        try { handle = await item.getAsFileSystemHandle?.(); } catch { handle = null; }
+        if (handle && handle.kind !== 'file') continue; // folder dari OS belum didukung
+        const file = handle ? await handle.getFile().catch(() => null) : item.getAsFile();
+        if (file) startUpload(file, { folderId, handle });
+    }
 });
 
 /* ---------- Halaman login: pilih peran ---------- */
