@@ -44,6 +44,7 @@ const CHUNK_FALLBACK = 5 * 1024 * 1024; // 5 MB bila server tak memberi tahu
 const MAX_SIZE = 5 * 1024 ** 3;         // 5 GB
 const MAX_RETRY = 5;
 const REG_KEY = 'rc_active_uploads';
+const HIST_KEY = 'rc_upload_history';
 const LEGACY_KEY = 'rc_active_upload';
 const IDB_NAME = 'ruangcloud';
 const IDB_STORE = 'upload-files';
@@ -154,6 +155,70 @@ function syncCardVisibility() {
     card.hidden = jobs.size === 0 || onDownloadsPage();
 }
 
+/* Angka di menu Download sidebar: jumlah transfer yang sedang berjalan
+   (unggahan aktif + unduhan aktif). */
+export function updateTransferBadge() {
+    const badge = $('#transfer-badge');
+    if (!badge) return;
+    const uploads = [...jobs.values()].filter((job) => job.state !== 'done').length;
+    const downloads = document.querySelectorAll('[data-dl-row]').length;
+    const total = uploads + downloads;
+    badge.textContent = String(total);
+    badge.hidden = total === 0;
+}
+window.__rcTransferBadge = updateTransferBadge;
+
+/* Riwayat unggahan selesai: tetap tampil di halaman Download (tidak hilang
+   setelah selesai), tersimpan di localStorage browser ini. */
+function loadHistory() {
+    try { return JSON.parse(localStorage.getItem(HIST_KEY)) || []; } catch { return []; }
+}
+function saveHistory(entries) {
+    try { localStorage.setItem(HIST_KEY, JSON.stringify(entries.slice(0, 30))); } catch { /* abaikan */ }
+}
+function recordHistory(job) {
+    const entries = loadHistory().filter((e) => e.sessionId !== job.sessionId);
+    entries.unshift({ id: job.sessionId || job.cid, name: job.name, size: job.size, finishedAt: Date.now() });
+    saveHistory(entries);
+}
+export function deleteUploadHistory(id) {
+    saveHistory(loadHistory().filter((e) => e.id !== id));
+    renderUploadHistory();
+}
+export function renderUploadHistory() {
+    const tpl = $('#upload-row-template');
+    const historyBox = $('#dl-history');
+    if (!tpl || !historyBox) return;
+    document.querySelectorAll('.ju-history-row').forEach((el) => el.remove());
+    const entries = loadHistory();
+    const emptyState = historyBox.querySelector(':scope > div.flex-col');
+    if (emptyState) emptyState.hidden = entries.length > 0;
+    for (const entry of entries) {
+        const row = tpl.content.firstElementChild.cloneNode(true);
+        row.classList.add('ju-history-row');
+        row.hidden = false;
+        row.querySelector('.ju-name').textContent = entry.name;
+        const bar = row.querySelector('.ju-bar');
+        if (bar) { bar.style.width = '100%'; bar.classList.remove('upload-progress'); }
+        const when = new Date(entry.finishedAt).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        const meta = row.querySelector('.ju-meta');
+        if (meta) meta.textContent = `Unggahan selesai \u2022 ${when}`;
+        const status = row.querySelector('.ju-status');
+        if (status) status.textContent = 'Selesai';
+        const size = row.querySelector('.ju-size');
+        if (size) size.textContent = formatBytes(entry.size);
+        const toggle = row.querySelector('[data-action="toggle-upload"]');
+        if (toggle) toggle.remove();
+        const cancel = row.querySelector('[data-action="cancel-upload"]');
+        if (cancel) {
+            cancel.textContent = 'Hapus';
+            cancel.dataset.action = 'delete-upload-history';
+            cancel.dataset.id = entry.id;
+        }
+        historyBox.prepend(row);
+    }
+}
+
 function cardItemHtml() {
     return `
       <div class="flex items-center gap-3 px-4 py-3">
@@ -203,11 +268,13 @@ function ensureUI(job) {
     }
     syncCardVisibility();
     paint(job);
+    updateTransferBadge();
 }
 
 function removeUI(job) {
     document.querySelectorAll(`[data-ju="${job.cid}"]`).forEach((el) => el.remove());
     syncCardVisibility();
+    updateTransferBadge();
 }
 
 function paint(job) {
@@ -461,15 +528,20 @@ async function completeJob(job, callComplete) {
     job.state = 'done';
     job.meta = 'Unggahan selesai';
     paint(job);
+    updateTransferBadge();
+    recordHistory(job);
     notify(`"${job.name}" berhasil diunggah`);
     setTimeout(() => {
         destroyJob(job);
+        renderUploadHistory();
         // Muat ulang daftar file hanya bila tak ada unggahan lain yang sedang
         // berjalan/dijeda (job gagal/terhenti tidak ikut menghalangi) dan tak
         // ada unduhan terkelola yang akan terputus oleh reload.
         const othersActive = [...jobs.values()].some((j) => j.state === 'uploading' || j.state === 'paused');
         const downloadActive = document.querySelector('[data-action="dl-cancel"]');
-        if (!othersActive && !downloadActive) window.location.reload();
+        // Di halaman Download tidak perlu reload: baris riwayat selesai
+        // sudah tampil dan tidak boleh hilang.
+        if (!othersActive && !downloadActive && !onDownloadsPage()) window.location.reload();
     }, 900);
 }
 
@@ -619,6 +691,8 @@ export async function restoreUploads() {
     }
     saveReg();
     syncCardVisibility();
+    renderUploadHistory();
+    updateTransferBadge();
 }
 
 export { restoreUploads as restoreUpload };

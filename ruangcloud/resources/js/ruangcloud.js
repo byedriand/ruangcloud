@@ -1,7 +1,7 @@
 // Interaksi RuangCloud (versi vanilla JS dari state React di prototipe Figma).
 // Semua elemen interaktif memakai atribut data-action / id, tanpa library tambahan.
 
-import { api, startUpload, toggleUpload, cancelUpload, restoreUploads } from './uploader';
+import { api, startUpload, toggleUpload, cancelUpload, restoreUploads, deleteUploadHistory } from './uploader';
 import { Downloads } from './downloader';
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -597,6 +597,7 @@ document.addEventListener('click', (event) => {
         case 'dl-cancel': Downloads.cancel(target.dataset.id); break;
         case 'delete-download-record': deleteDownloadRecord(target.dataset.recordId); break;
         case 'cancel-upload': cancelUpload(target.dataset.cid); break;
+        case 'delete-upload-history': deleteUploadHistory(target.dataset.id); break;
         case 'delete-file':   trashFile(target.dataset.fileId); break;
         case 'rename-file':
             renameFile(

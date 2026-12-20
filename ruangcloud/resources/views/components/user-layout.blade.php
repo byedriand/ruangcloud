@@ -30,7 +30,10 @@
            class="flex h-11 w-full items-center gap-3.5 rounded-xl px-3.5 text-[15px] font-semibold transition-all {{ $active === $item['key'] ? 'border border-white/25 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold shadow-lg shadow-emerald-500/25 ring-1 ring-white/20' : 'border border-white/[0.07] bg-white/[0.04] text-slate-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-md hover:border-white/[0.12] hover:bg-white/[0.09] hover:text-white' }}">
           <x-icon :name="$item['icon']" class="h-5 w-5 {{ $active === $item['key'] ? 'text-white' : 'text-emerald-300/80' }}" />
           {{ $item['label'] }}
-          @if ($item['badge'])
+          @if ($item['key'] === 'downloads')
+            {{-- Angka transfer berjalan, diisi uploader.js/downloader.js --}}
+            <span id="transfer-badge" hidden class="ml-auto min-w-6 rounded-full bg-rose-500 px-2 py-0.5 text-center text-xs font-extrabold text-white shadow-md shadow-rose-500/40">0</span>
+          @elseif ($item['badge'])
             <span class="ml-auto rounded-full {{ $active === $item['key'] ? 'bg-white/20 text-white' : 'bg-white/10 text-slate-300' }} px-2.5 py-0.5 text-xs font-bold">{{ $item['badge'] }}</span>
           @endif
         </a>

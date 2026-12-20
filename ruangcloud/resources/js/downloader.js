@@ -101,6 +101,7 @@ function buildRow(dl) {
     row.querySelector('p.truncate').textContent = dl.name;
     anchor.after(row);
     dl.row = row;
+    window.__rcTransferBadge?.();
     return row;
 }
 
@@ -212,6 +213,7 @@ function cleanup(dl, keepRow) {
     if (!keepRow && dl.row) dl.row.remove();
     if (keepRow && dl.row) dl.row.remove();
     dl.row = null;
+    window.__rcTransferBadge?.();
     advanceQueue();
 }
 
