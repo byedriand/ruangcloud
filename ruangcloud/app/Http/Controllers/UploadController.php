@@ -85,10 +85,10 @@ class UploadController extends Controller
     {
         $this->authorizeSession($request, $session);
 
-        // Fallback pertahanan: Jika sesi masih 'assembling' selama >= 2 detik
+        // Fallback pertahanan: Jika sesi masih 'assembling' selama >= 60 detik
         // (misal antrean queue worker belum berjalan atau terhenti),
         // proses penggabungan secara sinkron agar pengguna tidak macet di 100%.
-        if ($session->status === 'assembling' && $session->updated_at && $session->updated_at->diffInSeconds(now()) >= 2) {
+        if ($session->status === 'assembling' && $session->updated_at && $session->updated_at->diffInSeconds(now()) >= 60) {
             try {
                 (new AssembleUpload($session->id))->handle($nodes);
                 $session->refresh();
@@ -133,9 +133,17 @@ class UploadController extends Controller
             return response()->json(['message' => 'Checksum chunk tidak cocok.'], 422);
         }
 
-        Storage::disk('local')->putFileAs($session->chunkDir(), $file, UploadSession::chunkName($index));
+        $disk = Storage::disk('local');
+        $chunkPath = $session->chunkDir() . '/' . UploadSession::chunkName($index);
+        $alreadyStored = $disk->exists($chunkPath);
+        $disk->putFileAs($session->chunkDir(), $file, UploadSession::chunkName($index));
 
-        $count = count($this->received($session));
+        // Hitung dari received_count, bukan memindai+stat semua chunk tiap
+        // chunk masuk (O(n^2) -- file 5 GB = 1024 chunk). Kelengkapan tetap
+        // diverifikasi penuh dari disk saat complete().
+        $count = $alreadyStored
+            ? (int) $session->received_count
+            : min($session->total_chunks, (int) $session->received_count + 1);
         $session->update([
             'received_count' => $count,
             'last_chunk_at'  => now(),

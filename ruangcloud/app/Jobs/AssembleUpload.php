@@ -11,6 +11,7 @@ use App\Services\StorageNodeService;
 use App\Support\UniqueName;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -31,13 +32,35 @@ class AssembleUpload implements ShouldQueue
 
     public function handle(StorageNodeService $nodes): void
     {
+        // Satu sesi hanya boleh dirakit satu proses pada satu waktu. Tanpa
+        // kunci ini, worker antrean dan fallback sinkron di endpoint status
+        // (yang dipolling browser tiap ~1 detik) merakit file yang sama
+        // bersamaan ke file sementara yang sama dan saling menimpa --
+        // file kecil lolos karena selesai < 2 detik, file besar (mis.
+        // 800 MB) selalu bertabrakan dan gagal.
+        $lock = Cache::lock("assemble-upload:{$this->sessionId}", 3600);
+        if (! $lock->acquire()) {
+            return;
+        }
+
+        try {
+            $this->assemble($nodes);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function assemble(StorageNodeService $nodes): void
+    {
         $session = UploadSession::find($this->sessionId);
         if (! $session || $session->status !== 'assembling') {
             return;
         }
 
         $local = Storage::disk('local');
-        $tmp = $local->path("tmp/{$session->id}.bin");
+        // Nama unik per proses: sisa file sementara proses lain tidak
+        // pernah tertimpa/terhapus proses ini.
+        $tmp = $local->path('tmp/' . $session->id . '-' . Str::random(8) . '.bin');
 
         try {
             $paths = [];

@@ -264,7 +264,11 @@ async function attachSession(job) {
     job.chunkSize = init.chunk_size || CHUNK_FALLBACK;
     job.totalChunks = init.total_chunks;
     job.received = new Set(init.received || []);
-    if (job.file) await idbPut(job.sessionId, job.file);
+    // File besar tidak disimpan ke IndexedDB: kuota browser gampang
+    // terlampaui dan prosesnya memperlambat awal unggahan. Unggahan tetap
+    // jalan; bila halaman dimuat ulang, pengguna diminta memilih file yang
+    // sama dan server melanjutkan dari chunk terakhir (fingerprint).
+    if (job.file && job.size <= 200 * 1024 * 1024) await idbPut(job.sessionId, job.file);
     saveReg();
     paint(job);
 }

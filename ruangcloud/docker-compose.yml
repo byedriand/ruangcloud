@@ -54,7 +54,7 @@ services:
       target: app
     image: ruangcloud-app
     restart: unless-stopped
-    command: ["php", "artisan", "queue:work", "--sleep=2", "--tries=3", "--timeout=300"]
+    command: ["php", "artisan", "queue:work", "--sleep=2", "--tries=3", "--timeout=3600"]
     environment:
       DB_CONNECTION: pgsql
       DB_HOST: db
