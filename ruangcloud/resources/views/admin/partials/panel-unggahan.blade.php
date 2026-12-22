@@ -1,10 +1,5 @@
 {{-- Panel Unggahan --}}
-<div class="mb-7 flex flex-wrap items-center justify-between gap-4">
-  <div>
-    <h2 class="text-2xl font-extrabold tracking-tight text-slate-900 md:text-3xl">Aktivitas Unggahan</h2>
-    <p class="mt-1 text-sm text-slate-500">Monitor sesi unggahan aktif, penggabungan chunk, dan histori file masuk.</p>
-  </div>
-</div>
+<x-admin-hero eyebrow="Admin Console" title="Aktivitas Unggahan" subtitle="Monitor sesi unggahan aktif, penggabungan chunk, dan histori file masuk." />
 
 {{-- Stats --}}
 <div class="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">

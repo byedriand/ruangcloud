@@ -1,14 +1,9 @@
 {{-- Panel Penyimpanan --}}
-<div class="mb-7 flex flex-wrap items-center justify-between gap-4">
-  <div>
-    <h2 class="text-2xl font-extrabold tracking-tight text-slate-900 md:text-3xl">Penyimpanan Terdistribusi</h2>
-    <p class="mt-1 text-sm text-slate-500">Pantau kapasitas cluster node penyimpanan dan distribusi file.</p>
-  </div>
-  <a href="{{ route('admin.laporan.penyimpanan') }}"
-          class="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white/70 backdrop-blur-md px-4.5 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50">
-    <x-icon name="download" class="h-4 w-4 text-emerald-600" /> Ekspor Laporan
+<x-admin-hero eyebrow="Admin Console" title="Penyimpanan Terdistribusi" subtitle="Pantau kapasitas cluster node penyimpanan dan distribusi file.">
+  <a href="{{ route('admin.laporan.penyimpanan') }}" class="flex h-11 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4.5 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/20">
+    <x-icon name="download" class="h-4 w-4" /> Ekspor Laporan
   </a>
-</div>
+</x-admin-hero>
 
 {{-- Overall Usage --}}
 <div class="mb-6 rounded-3xl glass-card p-6 shadow-sm">

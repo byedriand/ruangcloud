@@ -9,23 +9,17 @@
     $tones = ['mint', 'lavender', 'amber', 'blue'];
 @endphp
 
-<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-  <div>
-    <h2 class="text-2xl font-extrabold tracking-tight text-slate-900 md:text-3xl">Manajemen Pengguna</h2>
-    <p class="mt-1 text-sm text-slate-500">Kelola akun, peran administrator, dan batas kuota penyimpanan.</p>
-  </div>
-  <div class="flex items-center gap-3">
+<x-admin-hero eyebrow="Admin Console" title="Manajemen Pengguna" subtitle="Kelola akun, peran administrator, dan batas kuota penyimpanan.">
     <div class="relative">
       <x-icon name="search" class="absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400" />
-      <input id="user-search" class="h-10 w-64 rounded-xl border border-slate-200 bg-white/70 backdrop-blur-md pl-10 pr-3.5 text-xs font-medium outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+      <input id="user-search" class="h-10 w-64 rounded-xl border border-white/30 bg-white/90 pl-10 pr-3.5 text-xs font-medium text-slate-900 outline-none backdrop-blur-md placeholder:text-slate-500 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-300/30"
              placeholder="Cari pengguna..." oninput="filterUsers(this.value)">
     </div>
     <button type="button" onclick="openAddAdmin()"
             class="flex h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 text-xs font-bold text-white shadow-md shadow-emerald-600/25 transition-all hover:from-emerald-400 hover:to-teal-400">
       <x-icon name="plus" class="h-4 w-4" /> Tambah Admin
     </button>
-  </div>
-</div>
+</x-admin-hero>
 
 {{-- Stats Mini --}}
 <div class="mb-6 grid grid-cols-3 gap-4">

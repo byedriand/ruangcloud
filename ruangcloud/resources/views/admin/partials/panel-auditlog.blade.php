@@ -1,21 +1,14 @@
 {{-- Panel Audit Log --}}
-<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-  <div>
-    <h2 class="text-2xl font-extrabold tracking-[-0.035em]">Audit Log</h2>
-    <p class="mt-1 text-sm text-[#64748b]">Rekam jejak 10 aktivitas terakhir pengguna di sistem.</p>
-  </div>
-  <div class="flex items-center gap-2">
+<x-admin-hero eyebrow="Admin Console" title="Audit Log" subtitle="Rekam jejak 10 aktivitas terakhir pengguna di sistem.">
     <div class="relative">
       <x-icon name="search" class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8d9793]" />
-      <input id="audit-search" class="h-10 w-64 rounded-xl bg-white/70 backdrop-blur-md border border-[#d9e3df] pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-[#0cb48c]/20 transition-all"
+      <input id="audit-search" class="h-10 w-64 rounded-xl border border-white/30 bg-white/90 pl-9 pr-3.5 text-xs font-medium text-slate-900 outline-none backdrop-blur-md placeholder:text-slate-500 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-300/30"
              placeholder="Cari aktivitas..." oninput="filterAudit(this.value)">
     </div>
-    <a href="{{ route('admin.laporan.audit') }}"
-            class="flex h-10 items-center gap-2 rounded-xl border border-[#d9e3df] bg-white/70 backdrop-blur-md px-4 text-xs font-bold text-[#46544f] hover:border-[#0cb48c] transition-colors">
+    <a href="{{ route('admin.laporan.audit') }}" class="flex h-10 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4.5 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/20">
       <x-icon name="download" class="h-4 w-4" /> Ekspor
     </a>
-  </div>
-</div>
+</x-admin-hero>
 
 {{-- Activity Summary --}}
 <div class="mb-5 grid grid-cols-2 gap-3 md:grid-cols-5">

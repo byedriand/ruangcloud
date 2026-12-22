@@ -135,10 +135,7 @@
 
       {{-- Panel: Profil --}}
       <div id="panel-Profil" class="admin-panel hidden">
-        <div class="mb-7">
-          <h2 class="text-2xl font-extrabold tracking-tight text-slate-900 md:text-3xl">Profil Admin</h2>
-          <p class="mt-1 text-sm text-slate-500">Atur foto, nama pengguna, email, dan kata sandi akun administratormu -- tetap di dalam Admin Console.</p>
-        </div>
+        <x-admin-hero eyebrow="Admin Console" title="Profil Admin" subtitle="Atur foto, nama pengguna, email, dan kata sandi akun administratormu, tetap di dalam Admin Console." />
         <div class="mx-auto w-full max-w-5xl">
           @include('profile.partials.forms', ['user' => auth()->user()])
         </div>
