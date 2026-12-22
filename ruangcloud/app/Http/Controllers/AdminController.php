@@ -47,7 +47,10 @@ class AdminController extends Controller
             ->join('files', 'files.id', '=', 'file_replicas.file_id')
             ->sum('files.size');
         $capacityAll  = (int) $allNodes->sum('capacity_bytes');
-        $activeUploads = UploadSession::whereIn('status', ['uploading', 'assembling']);
+        // Sesi yang sudah kedaluwarsa bukan unggahan aktif, walau statusnya
+        // masih 'uploading' (pengguna menutup peramban di tengah jalan).
+        $activeUploads = UploadSession::whereIn('status', ['uploading', 'assembling'])
+            ->where('expires_at', '>', now());
         $bigUploads    = (clone $activeUploads)->where('file_size', '>', 1024 ** 3)->count();
 
         $stats = [
@@ -122,7 +125,7 @@ class AdminController extends Controller
                 'freeFmt'       => Fmt::bytes($n->freeBytes()),
                 'usagePercent'  => $n->usagePercent(),
                 'fileCount'     => FileReplica::where('storage_node_id', $n->id)->where('status', 'synced')->count(),
-                'replicaCount'  => FileReplica::where('storage_node_id', $n->id)->count(),
+                'replicaCount'  => FileReplica::where('storage_node_id', $n->id)->where('status', 'synced')->where('is_primary', true)->count(),
             ];
         })->all();
 
@@ -135,12 +138,13 @@ class AdminController extends Controller
         /* ─── UNGGAHAN ───────────────────────────────────────────────── */
         $activeSessions = UploadSession::with('user')
             ->whereIn('status', ['uploading', 'assembling'])
+            ->where('expires_at', '>', now())
             ->latest()
             ->get();
 
         $uploadStats = [
-            'active'         => UploadSession::where('status', 'uploading')->count(),
-            'assembling'     => UploadSession::where('status', 'assembling')->count(),
+            'active'         => UploadSession::where('status', 'uploading')->where('expires_at', '>', now())->count(),
+            'assembling'     => UploadSession::where('status', 'assembling')->where('expires_at', '>', now())->count(),
             'completedToday' => StoredFile::whereDate('created_at', today())->count(),
             'totalSizeToday' => Fmt::bytes((int) StoredFile::whereDate('created_at', today())->sum('size')),
         ];
@@ -185,6 +189,46 @@ class AdminController extends Controller
         ));
     }
 
+    /**
+     * Data ringkasan untuk pembaruan real-time di Admin Console.
+     * Dipanggil berkala oleh peramban (polling) tanpa memuat ulang halaman.
+     */
+    public function live()
+    {
+        $allNodes    = StorageNode::orderBy('id')->get();
+        $nodesTotal  = $allNodes->count();
+        $nodesActive = $allNodes->where('status', 'active')->count();
+        $usedAll     = (int) FileReplica::where('file_replicas.status', 'synced')
+            ->join('files', 'files.id', '=', 'file_replicas.file_id')
+            ->sum('files.size');
+        $capacityAll = (int) $allNodes->sum('capacity_bytes');
+        $active      = UploadSession::whereIn('status', ['uploading', 'assembling'])
+            ->where('expires_at', '>', now());
+
+        $days    = collect(range(6, 0))->map(fn ($i) => Carbon::today()->subDays($i));
+        $perDay  = $days->map(fn (Carbon $d) => (int) StoredFile::whereDate('created_at', $d)->sum('size'));
+        $max     = max(1, $perDay->max());
+
+        return response()->json([
+            'updated_at' => now()->locale('id')->isoFormat('HH:mm:ss'),
+            'stats'      => [
+                ['value' => number_format(User::count(), 0, ',', '.'), 'note' => '+' . User::where('created_at', '>=', now()->startOfMonth())->count() . ' bulan ini'],
+                ['value' => Fmt::bytes($usedAll), 'note' => 'dari ' . Fmt::bytes($capacityAll)],
+                ['value' => (string) (clone $active)->count(), 'note' => (clone $active)->where('file_size', '>', 1024 ** 3)->count() . ' file besar'],
+                ['value' => $nodesActive . '/' . $nodesTotal, 'note' => $nodesActive === $nodesTotal ? 'Semua normal' : 'Ada node bermasalah'],
+            ],
+            'nodes' => $allNodes->map(fn (StorageNode $n) => [
+                'size'   => Fmt::bytes($n->usedBytes()),
+                'usage'  => $n->usagePercent(),
+                'status' => $n->status,
+            ])->values(),
+            'chart' => [
+                'values' => $perDay->map(fn ($v) => max(2, (int) round($v / $max * 100)))->values(),
+                'tips'   => $perDay->map(fn ($v) => Fmt::bytes($v))->values(),
+            ],
+        ]);
+    }
+
     /** Buat akun admin baru. */
     public function storeAdmin(Request $request)
     {
@@ -208,7 +252,7 @@ class AdminController extends Controller
             'password'    => bcrypt($data['password']),
             'role'        => 'admin',
             'is_active'   => true,
-            'quota_bytes' => 0,
+            'quota_bytes' => 1000 * 1024 ** 3,
         ]);
 
         ActivityLog::record(

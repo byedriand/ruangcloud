@@ -71,7 +71,7 @@
           <p class="mt-1 text-base font-extrabold text-slate-900">{{ number_format($node['fileCount']) }}</p>
         </div>
         <div>
-          <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Salinan Replika</p>
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-400">File Primer</p>
           <p class="mt-1 text-base font-extrabold text-slate-900">{{ number_format($node['replicaCount']) }}</p>
         </div>
       </div>

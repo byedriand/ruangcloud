@@ -62,7 +62,7 @@ class AdminReportController extends Controller
         $nodes         = StorageNode::orderBy('id')->get();
         $usedAll       = $this->usedBytesAll();
         $capacityAll   = (int) $nodes->sum('capacity_bytes');
-        $activeUploads = UploadSession::whereIn('status', ['uploading', 'assembling'])->count();
+        $activeUploads = UploadSession::whereIn('status', ['uploading', 'assembling'])->where('expires_at', '>', now())->count();
         $nodesActive   = $nodes->where('status', 'active')->count();
 
         $usedPerUser = StoredFile::withTrashed()

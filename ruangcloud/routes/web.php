@@ -64,6 +64,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin', [AdminController::class, 'index'])
         ->middleware(EnsureRole::class . ':admin')
         ->name('admin');
+    Route::get('/admin/live', [AdminController::class, 'live'])
+        ->middleware(EnsureRole::class . ':admin')
+        ->name('admin.live');
     Route::post('/admin/admins', [AdminController::class, 'storeAdmin'])
         ->middleware(EnsureRole::class . ':admin')
         ->name('admin.admins.store');

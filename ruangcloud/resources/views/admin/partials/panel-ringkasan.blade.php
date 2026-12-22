@@ -7,21 +7,33 @@
     ];
 @endphp
 
-<div class="mb-7 flex flex-wrap items-end justify-between gap-4">
-  <div>
-    <h2 class="text-2xl font-extrabold tracking-tight text-slate-900 md:text-3xl">Ringkasan Sistem</h2>
-    <p class="mt-1 text-sm text-slate-500">Pantau performa RuangCloud, kapasitas storage node, dan aktivitas pengguna.</p>
+<div class="relative mb-7 overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b3d2c] via-[#0e5c40] to-[#0a7a5c] p-6 shadow-[0_24px_50px_-20px_rgba(6,60,44,0.55)] md:p-7">
+  <div class="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-emerald-300/20 blur-3xl"></div>
+  <div class="pointer-events-none absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-teal-300/15 blur-3xl"></div>
+  <div class="relative flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-emerald-200">
+        <span class="relative flex h-2 w-2">
+          <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-75"></span>
+          <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-300"></span>
+        </span>
+        Live &middot; diperbarui <span id="live-updated">baru saja</span>
+      </p>
+      <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-white md:text-3xl">Ringkasan Sistem</h2>
+      <p class="mt-1 text-sm text-emerald-100/80">Pantau performa RuangCloud, kapasitas storage node, dan aktivitas pengguna secara real-time.</p>
+    </div>
+    <a href="{{ route('admin.laporan.sistem') }}"
+            class="flex h-11 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4.5 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/20">
+      <x-icon name="download" class="h-4 w-4" /> Unduh laporan
+    </a>
   </div>
-  <a href="{{ route('admin.laporan.sistem') }}"
-          class="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white/70 backdrop-blur-md px-4.5 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50">
-    <x-icon name="download" class="h-4 w-4 text-emerald-600" /> Unduh laporan
-  </a>
 </div>
 
 {{-- Stat Cards --}}
 <section class="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
   @foreach ($stats as $stat)
-    <article class="rounded-2xl glass-card stat-lift p-5 shadow-sm">
+    <article data-live-stat="{{ $loop->index }}" class="relative overflow-hidden rounded-2xl glass-card stat-lift p-5 shadow-sm">
+      <span class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r {{ ['mint' => 'from-emerald-400 to-teal-400', 'blue' => 'from-sky-400 to-blue-500', 'lavender' => 'from-violet-400 to-purple-500', 'amber' => 'from-amber-400 to-orange-400'][$stat['tone']] }}"></span>
       <div class="mb-4 flex items-center justify-between">
         <div class="folder-icon folder-{{ $stat['tone'] }} h-11 w-11 rounded-xl flex items-center justify-center">
           <x-icon :name="$stat['icon']" class="h-5 w-5" />
@@ -29,8 +41,8 @@
         <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">Normal</span>
       </div>
       <p class="text-xs font-bold uppercase tracking-wider text-slate-500">{{ $stat['label'] }}</p>
-      <p class="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-900 md:text-3xl">{{ $stat['value'] }}</p>
-      <p class="mt-1 text-xs text-slate-500">{{ $stat['note'] }}</p>
+      <p data-live-value class="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-900 md:text-3xl">{{ $stat['value'] }}</p>
+      <p data-live-note class="mt-1 text-xs text-slate-500">{{ $stat['note'] }}</p>
     </article>
   @endforeach
 </section>
@@ -48,14 +60,14 @@
     <div class="flex h-48 items-end gap-3 border-b border-slate-100 pt-5">
       @foreach ($chartValues as $i => $value)
         <div class="group relative flex h-full flex-1 items-end">
-          <div class="w-full rounded-t-lg bg-gradient-to-t from-emerald-500/60 via-emerald-400/70 to-teal-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] transition-all group-hover:from-emerald-500 group-hover:via-emerald-400 group-hover:to-teal-300" style="height: {{ max(6, $value) }}%">
-            <span class="absolute -top-6 left-1/2 hidden -translate-x-1/2 rounded bg-slate-900 px-2 py-0.5 text-xs font-bold text-white group-hover:block">{{ $chartTips[$i] }}</span>
+          <div data-live-bar="{{ $i }}" class="w-full rounded-t-lg bg-gradient-to-t {{ $loop->last ? 'from-emerald-600 via-emerald-500 to-teal-300' : 'from-emerald-500/50 via-emerald-400/60 to-teal-300/80' }} shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] transition-all duration-700 group-hover:from-emerald-600 group-hover:via-emerald-500 group-hover:to-teal-300" style="height: {{ max(6, $value) }}%">
+            <span data-live-tip class="absolute -top-6 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded bg-slate-900 px-2 py-0.5 text-xs font-bold text-white group-hover:block">{{ $chartTips[$i] }}</span>
           </div>
         </div>
       @endforeach
     </div>
     <div class="mt-3 flex justify-between text-xs font-medium text-slate-500">
-      @foreach ($chartLabels as $label)<span>{{ $label }}</span>@endforeach
+      @foreach ($chartLabels as $label)<span class="{{ $loop->last ? 'font-extrabold text-emerald-700' : '' }}">{{ $label }}{{ $loop->last ? ' (hari ini)' : '' }}</span>@endforeach
     </div>
   </article>
 
@@ -69,7 +81,7 @@
     </div>
     <div class="space-y-3.5">
       @foreach ($nodes as $node)
-        <div class="rounded-2xl border border-white/50 bg-white/45 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] backdrop-blur-sm">
+        <div data-live-node="{{ $loop->index }}" class="rounded-2xl border border-white/50 bg-white/45 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] backdrop-blur-sm transition hover:bg-white/70">
           <div class="flex items-center gap-3.5">
             <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 text-white shadow-lg shadow-emerald-500/30">
               <x-icon name="archive" class="h-5 w-5" />
@@ -77,13 +89,16 @@
             <div class="flex-1 min-w-0">
               <div class="flex justify-between text-xs">
                 <span class="font-bold text-slate-800">Node {{ $node['name'] }}</span>
-                <span class="font-medium text-slate-500">{{ $node['size'] }}</span>
+                <span data-live-node-size class="font-medium text-slate-500">{{ $node['size'] }}</span>
               </div>
               <div class="mt-2 h-2 rounded-full bg-slate-200">
-                <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500" style="width: {{ max(4, $node['usage']) }}%"></div>
+                <div data-live-node-bar class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-700" style="width: {{ max(4, $node['usage']) }}%"></div>
               </div>
             </div>
-            <span class="h-2.5 w-2.5 rounded-full {{ $node['status'] === 'active' ? 'bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,0.18)]' : 'bg-rose-500 shadow-[0_0_0_4px_rgba(244,63,94,0.18)]' }}"></span>
+            <span class="relative flex h-2.5 w-2.5 shrink-0">
+              @if ($node['status'] === 'active')<span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"></span>@endif
+              <span data-live-node-dot class="relative inline-flex h-2.5 w-2.5 rounded-full {{ $node['status'] === 'active' ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
+            </span>
           </div>
         </div>
       @endforeach

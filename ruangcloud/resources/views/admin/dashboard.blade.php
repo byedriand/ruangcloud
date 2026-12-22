@@ -323,6 +323,43 @@ document.querySelectorAll('[data-action="close-admin-logout"]').forEach(el => {
 adminLogoutModal?.addEventListener('click', (e) => {
   if (e.target === adminLogoutModal) adminLogoutModal.setAttribute('hidden', '');
 });
+
+// ── Real-time: perbarui angka Ringkasan tiap 10 detik tanpa reload ──
+async function refreshLive() {
+  try {
+    const res = await fetch('{{ route('admin.live') }}', { headers: { 'Accept': 'application/json' } });
+    if (!res.ok) return;
+    const data = await res.json();
+    const stamp = document.getElementById('live-updated');
+    if (stamp) stamp.textContent = 'pukul ' + data.updated_at;
+    data.stats.forEach((stat, i) => {
+      const card = document.querySelector(`[data-live-stat="${i}"]`);
+      if (!card) return;
+      const value = card.querySelector('[data-live-value]');
+      const note = card.querySelector('[data-live-note]');
+      if (value && value.textContent !== stat.value) value.textContent = stat.value;
+      if (note) note.textContent = stat.note;
+    });
+    data.nodes.forEach((node, i) => {
+      const row = document.querySelector(`[data-live-node="${i}"]`);
+      if (!row) return;
+      const size = row.querySelector('[data-live-node-size]');
+      const bar = row.querySelector('[data-live-node-bar]');
+      const dot = row.querySelector('[data-live-node-dot]');
+      if (size) size.textContent = node.size;
+      if (bar) bar.style.width = Math.max(4, node.usage) + '%';
+      if (dot) dot.className = 'relative inline-flex h-2.5 w-2.5 rounded-full ' + (node.status === 'active' ? 'bg-emerald-500' : 'bg-rose-500');
+    });
+    data.chart.values.forEach((value, i) => {
+      const bar = document.querySelector(`[data-live-bar="${i}"]`);
+      if (!bar) return;
+      bar.style.height = Math.max(6, value) + '%';
+      const tip = bar.querySelector('[data-live-tip]');
+      if (tip) tip.textContent = data.chart.tips[i];
+    });
+  } catch { /* jaringan sesaat putus: coba lagi di siklus berikutnya */ }
+}
+setInterval(refreshLive, 10000);
 </script>
 
 @if (session('open_panel') === 'Profil' || $errors->hasAny(['current_password', 'avatar']))
