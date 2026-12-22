@@ -21,15 +21,16 @@
 4. [Ruang Lingkup & Sasaran Keberhasilan](#-ruang-lingkup--sasaran-keberhasilan)
 5. [Arsitektur Sistem (4 Lapisan)](#-arsitektur-sistem-4-lapisan)
 6. [Fitur Utama & Pemenuhan Kebutuhan Fungsional](#-fitur-utama--pemenuhan-kebutuhan-fungsional)
-7. [Mekanisme Inti Sistem](#-mekanisme-inti-sistem)
+7. [Galeri Tampilan](#-galeri-tampilan)
+9. [Mekanisme Inti Sistem](#-mekanisme-inti-sistem)
 8. [Tumpukan Teknologi (Tech Stack)](#-tumpukan-teknologi-tech-stack)
-9. [Menjalankan dengan Docker (Cara Utama)](#-menjalankan-dengan-docker-cara-utama)
-10. [Menjalankan Manual / Pengembangan Lokal](#-menjalankan-manual--pengembangan-lokal)
-11. [Akun Demo Pengujian](#-akun-demo-pengujian)
-12. [Perintah Khusus Pemeliharaan (CLI)](#-perintah-khusus-pemeliharaan-cli)
-13. [Struktur Direktori Proyek](#-struktur-direktori-proyek)
-14. [Rencana Pengujian & Kriteria Kelulusan](#-rencana-pengujian--kriteria-kelulusan)
-15. [Dasar Hukum & Standar Teknis](#-dasar-hukum--standar-teknis)
+10. [Menjalankan dengan Docker (Cara Utama)](#-menjalankan-dengan-docker-cara-utama)
+11. [Menjalankan Manual / Pengembangan Lokal](#-menjalankan-manual--pengembangan-lokal)
+12. [Akun Demo Pengujian](#-akun-demo-pengujian)
+13. [Perintah Khusus Pemeliharaan (CLI)](#-perintah-khusus-pemeliharaan-cli)
+14. [Struktur Direktori Proyek](#-struktur-direktori-proyek)
+15. [Rencana Pengujian & Kriteria Kelulusan](#-rencana-pengujian--kriteria-kelulusan)
+16. [Dasar Hukum & Standar Teknis](#-dasar-hukum--standar-teknis)
 
 ---
 
@@ -124,7 +125,7 @@ Sistem RuangCloud dirancang dengan arsitektur 4 lapisan modular (*four-tier deco
 Sistem mengimplementasikan seluruh kebutuhan fungsional modul **F-01 hingga F-09**:
 
 - **F-01: Autentikasi dan Otorisasi (RBAC)**
-  Autentikasi aman dengan *Role-Based Access Control* yang memisahkan hak akses **Administrator** dan **Pengguna**. Password ter-hash bcrypt, proteksi CSRF, indikator kekuatan kata sandi, tombol intip sandi, dan alur registrasi yang mengarahkan pengguna ke halaman login (tidak auto-login) dengan popup sukses. Fitur **lupa kata sandi (REQ-F-05)** bekerja penuh: tautan reset dikirim lewat email (di Docker tertangkap Mailpit), token tersimpan sebagai hash, berlaku 60 menit, dan hanya dapat dipakai satu kali. Halaman login publik khusus pengguna; administrator masuk lewat pintu masuk terpisah yang tidak ditautkan dari halaman mana pun, dan server menolak akun admin di login publik maupun akun pengguna di pintu admin.
+  Autentikasi aman dengan *Role-Based Access Control* yang memisahkan hak akses **Administrator** dan **Pengguna**. Password ter-hash bcrypt, proteksi CSRF, indikator kekuatan kata sandi, tombol intip sandi, dan alur registrasi yang mengarahkan pengguna ke halaman login (tidak auto-login) dengan popup sukses. Fitur **lupa kata sandi (REQ-F-05)** bekerja penuh: tautan reset dikirim ke email asli pengguna lewat SMTP (Gmail; di Docker lokal tanpa konfigurasi SMTP tertangkap Mailpit), dengan template email beridentitas RuangCloud, token tersimpan sebagai hash, berlaku 60 menit, dan hanya dapat dipakai satu kali. **Verifikasi email wajib**: akun baru belum dapat masuk sebelum tautan verifikasi yang dikirim ke email tersebut diklik, sehingga email asal/tidak aktif tidak bisa dipakai membuat akun; akun yang 7 hari tidak terverifikasi dihapus otomatis. Administrator juga dapat membuatkan kata sandi sementara bagi pengguna yang kehilangan akses emailnya. Halaman login publik khusus pengguna; administrator masuk lewat pintu masuk terpisah yang tidak ditautkan dari halaman mana pun, dan server menolak akun admin di login publik maupun akun pengguna di pintu admin.
 - **F-02: Manajemen File dan Folder Lengkap**
   Folder bertingkat (*nested folders*) dengan breadcrumb, pembuatan/rename/hapus folder, pencarian cepat, pratinjau berkas, dan tempat sampah (*soft delete*). Setiap file dan folder memiliki **menu titik tiga** berisi aksi kontekstual; nama yang bentrok otomatis diberi penanda ` (1)`, ` (2)` ala Windows. File maupun folder dapat **diseret (drag & drop)** untuk dipindahkan ke folder lain atau ke breadcrumb. Kartu folder menampilkan foto/nama pemilik dan ukuran total isinya. File dari penjelajah berkas sistem operasi juga dapat **diseret langsung ke kartu folder atau halaman** untuk diunggah ke folder tujuan, dengan overlay keterangan yang menyebut folder tujuan sebelum file dilepas.
 - **F-03: Resumable Chunk Upload (Anti-Gagal)**
@@ -142,11 +143,39 @@ Sistem mengimplementasikan seluruh kebutuhan fungsional modul **F-01 hingga F-09
 - **Profil Pengguna**
   Pengguna dapat mengubah nama, email, foto profil (avatar), dan kata sandi; setiap perubahan profil tercatat di Log Aktivitas.
 - **F-08: Admin Console**
-  Satu halaman konsol dengan panel **Ringkasan, Pengguna, Penyimpanan, Unggahan, dan Audit Log**. Admin dapat melihat detail pengguna, menjadikan/mencabut peran admin (dengan penjaga admin terakhir), dan mengatur kuota per pengguna. Nama berkas pengguna ditampilkan teranonimkan pada panel admin demi privasi, dan halaman Profil admin berada di dalam konsol. Tombol **Unduh laporan / Ekspor** mengunduh laporan CSV sungguhan (sistem, penyimpanan, dan audit log), lonceng notifikasi membuka dropdown berisi aktivitas terbaru, dan pencarian di header konsol berfungsi penuh.
+  Satu halaman konsol dengan panel **Ringkasan, Pengguna, Penyimpanan, Unggahan, dan Audit Log**. Admin dapat melihat detail pengguna, menjadikan/mencabut peran admin (dengan penjaga admin terakhir), dan mengatur kuota per pengguna. Nama berkas pengguna ditampilkan teranonimkan pada panel admin demi privasi, dan halaman Profil admin berada di dalam konsol. Tombol **Unduh laporan / Ekspor** mengunduh laporan CSV sungguhan (sistem, penyimpanan, dan audit log), lonceng notifikasi membuka dropdown berisi aktivitas terbaru, dan pencarian di header konsol berfungsi penuh. Seluruh panel memakai banner emerald bertekstur yang seragam, dan panel Ringkasan memperbarui datanya secara real-time setiap 10 detik tanpa memuat ulang halaman.
 - **F-09: Log Aktivitas & Jejak Audit (Audit Trail)**
   Pencatatan aksi penting sistem (login, unggah, unduh, hapus, pulihkan, bagikan, ganti nama, perubahan profil, aksi admin) lengkap dengan waktu dan identitas aktor.
 - **REST API (Token Sanctum)**
   Endpoint JSON untuk autentikasi, file, folder, dan unggahan chunk dengan token Laravel Sanctum (`/api/login`, `/api/me`, `/api/files`, `/api/folders`, `/api/uploads`), menumpang pipeline yang sama dengan antarmuka web dan terdokumentasi di `docs/API.md`.
+
+---
+
+## 🖼 Galeri Tampilan
+
+| Landing Page | Login |
+| --- | --- |
+| ![Landing Page](docs/screenshots/01-landing.png) | ![Login](docs/screenshots/02-login.png) |
+
+| Dashboard Pengguna | File Saya |
+| --- | --- |
+| ![Dashboard Pengguna](docs/screenshots/03-dashboard.png) | ![File Saya](docs/screenshots/04-file-saya.png) |
+
+| Unggahan Berlangsung | Halaman Download & Riwayat |
+| --- | --- |
+| ![Unggahan Berlangsung](docs/screenshots/05-unggahan.png) | ![Halaman Download](docs/screenshots/06-download.png) |
+
+| Detail Penyimpanan | Berbagi Publik |
+| --- | --- |
+| ![Detail Penyimpanan](docs/screenshots/07-penyimpanan.png) | ![Berbagi Publik](docs/screenshots/08-berbagi-publik.png) |
+
+| Admin Console — Ringkasan | Admin Console — Penyimpanan Node |
+| --- | --- |
+| ![Admin Ringkasan](docs/screenshots/09-admin-ringkasan.png) | ![Admin Penyimpanan](docs/screenshots/10-admin-penyimpanan.png) |
+
+| Email Verifikasi & Reset Kata Sandi | |
+| --- | --- |
+| ![Email RuangCloud](docs/screenshots/11-email.png) | |
 
 ---
 
