@@ -103,6 +103,11 @@ class UploadController extends Controller
             'total_chunks' => $session->total_chunks,
             'received'     => $session->status === 'uploading' ? $this->received($session) : [],
             'file_id'      => $session->file_id,
+            // Nama akhir di server bisa berbeda dari nama asli bila ada
+            // file senama di folder yang sama (diberi penanda " (1)").
+            'file_name'    => $session->file_id
+                ? StoredFile::withTrashed()->whereKey($session->file_id)->value('name')
+                : null,
         ]);
     }
 

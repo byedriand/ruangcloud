@@ -514,7 +514,12 @@ async function completeJob(job, callComplete) {
             if (job.cancelled) return;
             let status = null;
             try { status = await api(`/upload/${job.sessionId}`); } catch { status = null; }
-            if (status && status.status === 'completed') break;
+            if (status && status.status === 'completed') {
+                // Nama akhir dari server: duplikat senama sudah diberi
+                // penanda " (1)", jadi riwayat ikut menampilkannya.
+                if (status.file_name) job.name = status.file_name;
+                break;
+            }
             if (status && status.status === 'failed') {
                 job.state = 'error';
                 job.meta = status.error || 'Perakitan file gagal di server';
