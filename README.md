@@ -161,21 +161,17 @@ Sistem mengimplementasikan seluruh kebutuhan fungsional modul **F-01 hingga F-09
 | --- | --- |
 | ![Dashboard Pengguna](docs/screenshots/03-dashboard.png) | ![File Saya](docs/screenshots/04-file-saya.png) |
 
-| Unggahan Berlangsung | Halaman Download & Riwayat |
+| Halaman Download & Riwayat | Detail Penyimpanan |
 | --- | --- |
-| ![Unggahan Berlangsung](docs/screenshots/05-unggahan.png) | ![Halaman Download](docs/screenshots/06-download.png) |
+| ![Halaman Download](docs/screenshots/05-download.png) | ![Detail Penyimpanan](docs/screenshots/06-penyimpanan.png) |
 
-| Detail Penyimpanan | Berbagi Publik |
+| Berbagi Publik | Admin Console — Ringkasan |
 | --- | --- |
-| ![Detail Penyimpanan](docs/screenshots/07-penyimpanan.png) | ![Berbagi Publik](docs/screenshots/08-berbagi-publik.png) |
+| ![Berbagi Publik](docs/screenshots/07-berbagi-publik.png) | ![Admin Ringkasan](docs/screenshots/08-admin-ringkasan.png) |
 
-| Admin Console — Ringkasan | Admin Console — Penyimpanan Node |
+| Admin Console — Penyimpanan Node | Lupa Kata Sandi |
 | --- | --- |
-| ![Admin Ringkasan](docs/screenshots/09-admin-ringkasan.png) | ![Admin Penyimpanan](docs/screenshots/10-admin-penyimpanan.png) |
-
-| Email Verifikasi & Reset Kata Sandi | |
-| --- | --- |
-| ![Email RuangCloud](docs/screenshots/11-email.png) | |
+| ![Admin Penyimpanan](docs/screenshots/09-admin-penyimpanan.png) | ![Lupa Kata Sandi](docs/screenshots/10-lupa-kata-sandi.png) |
 
 ---
 
