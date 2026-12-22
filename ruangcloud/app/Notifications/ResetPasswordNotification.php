@@ -31,10 +31,9 @@ class ResetPasswordNotification extends Notification
 
         return (new MailMessage)
             ->subject('Atur Ulang Kata Sandi RuangCloud')
-            ->greeting('Halo, ' . $notifiable->name . '!')
-            ->line('Kami menerima permintaan untuk mengatur ulang kata sandi akun RuangCloud kamu.')
-            ->action('Atur Ulang Kata Sandi', $url)
-            ->line('Tautan ini berlaku selama 60 menit dan hanya dapat dipakai satu kali.')
-            ->line('Jika kamu tidak meminta pengaturan ulang ini, abaikan saja email ini -- kata sandi kamu tidak akan berubah.');
+            ->view('emails.reset-password', [
+                'name' => $notifiable->name,
+                'url'  => $url,
+            ]);
     }
 }
