@@ -7,9 +7,11 @@
     ];
 @endphp
 
-<div class="relative mb-7 overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b3d2c] via-[#0e5c40] to-[#0a7a5c] p-6 shadow-[0_24px_50px_-20px_rgba(6,60,44,0.55)] md:p-7">
-  <div class="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-emerald-300/20 blur-3xl"></div>
-  <div class="pointer-events-none absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-teal-300/15 blur-3xl"></div>
+<div class="relative mb-7 overflow-hidden rounded-3xl p-6 shadow-[0_24px_50px_-20px_rgba(6,60,44,0.55)] md:p-7" style="background: radial-gradient(560px 300px at 88% -30%, rgba(110,231,183,.38), transparent 62%), radial-gradient(460px 280px at 8% 130%, rgba(45,212,191,.30), transparent 60%), conic-gradient(from 210deg at 78% 20%, rgba(167,243,208,.16), transparent 22%, rgba(52,211,153,.20) 38%, transparent 55%, rgba(110,231,183,.12) 72%, transparent 88%), linear-gradient(128deg, #06392a 0%, #0a5c40 38%, #0b7a5c 68%, #10a37a 100%);">
+  <div class="pointer-events-none absolute inset-0 opacity-[0.13]" style="background-image: linear-gradient(rgba(255,255,255,.55) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.55) 1px, transparent 1px); background-size: 34px 34px; mask-image: radial-gradient(620px 260px at 82% 0%, black, transparent 70%); -webkit-mask-image: radial-gradient(620px 260px at 82% 0%, black, transparent 70%);"></div>
+  <div class="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rotate-12 rounded-[36px] border border-emerald-200/25 bg-gradient-to-br from-emerald-200/15 to-transparent backdrop-blur-[1px]"></div>
+  <div class="pointer-events-none absolute right-28 top-10 hidden h-24 w-24 -rotate-12 rounded-[26px] border border-white/15 bg-white/[0.05] md:block"></div>
+  <div class="pointer-events-none absolute -bottom-24 right-1/4 h-48 w-48 rounded-full bg-emerald-300/20 blur-3xl"></div>
   <div class="relative flex flex-wrap items-end justify-between gap-4">
     <div>
       <p class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-emerald-200">
@@ -19,8 +21,8 @@
         </span>
         Live &middot; diperbarui <span id="live-updated">baru saja</span>
       </p>
-      <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-white md:text-3xl">Ringkasan Sistem</h2>
-      <p class="mt-1 text-sm text-emerald-100/80">Pantau performa RuangCloud, kapasitas storage node, dan aktivitas pengguna secara real-time.</p>
+      <h2 class="mt-2 text-2xl font-extrabold tracking-tight md:text-3xl" style="color:#ffffff; text-shadow: 0 2px 14px rgba(0,0,0,.28);">Ringkasan Sistem</h2>
+      <p class="mt-1 text-sm" style="color:rgba(209,250,229,.92);">Pantau performa RuangCloud, kapasitas storage node, dan aktivitas pengguna secara real-time.</p>
     </div>
     <a href="{{ route('admin.laporan.sistem') }}"
             class="flex h-11 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4.5 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/20">
