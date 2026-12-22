@@ -92,7 +92,7 @@
           <span class="mb-2 block text-xs font-bold text-[#334155]">Alamat email</span>
           <div class="relative">
             <span class="pointer-events-none absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/30"><x-icon name="mail" class="h-4 w-4" /></span>
-            <input id="email" type="email" name="email" value="{{ old('email', $email) }}" readonly class="h-12 w-full rounded-xl border border-white/80 bg-white/40 pl-12 text-sm text-[#526159] shadow-[inset_0_1px_0_rgba(255,255,255,.9)] outline-none backdrop-blur-md">
+            <input id="email" type="email" name="email" value="{{ old('email', $email) }}" readonly tabindex="-1" aria-readonly="true" title="Alamat email tidak dapat diubah" class="h-12 w-full cursor-not-allowed select-none rounded-xl border border-white/80 bg-slate-100/70 pl-12 text-sm font-semibold text-[#64748b] shadow-[inset_0_1px_0_rgba(255,255,255,.9)] outline-none backdrop-blur-md">
           </div>
           @error('email')<span class="mt-1.5 block text-xs font-medium text-red-500">{{ $message }}</span>@enderror
         </label>
