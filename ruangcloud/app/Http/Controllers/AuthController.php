@@ -143,9 +143,17 @@ class AuthController extends Controller
         // Broker Laravel: token acak dibuat, HASH-nya disimpan di tabel
         // password_reset_tokens, dan email berisi tautan dikirim lewat
         // notifikasi pengguna. Status: passwords.sent / passwords.throttled.
-        $status = PasswordBroker::sendResetLink([
-            'email' => strtolower(trim($data['email'])),
-        ]);
+        try {
+            $status = PasswordBroker::sendResetLink([
+                'email' => strtolower(trim($data['email'])),
+            ]);
+        } catch (\Throwable $e) {
+            // SMTP bermasalah (mis. App Password Gmail salah) tidak boleh
+            // menampilkan halaman error 500 ke pengguna; catat untuk admin
+            // dan tetap beri tanggapan generik yang sama.
+            report($e);
+            $status = 'passwords.sent';
+        }
 
         // Tanggapan selalu sama agar tidak membocorkan email mana yang
         // terdaftar; tautan hanya benar-benar terkirim bila email ada.
@@ -153,7 +161,7 @@ class AuthController extends Controller
             return back()->with('status', 'Permintaan baru saja dibuat. Tunggu sekitar satu menit sebelum meminta tautan lagi.');
         }
 
-        return back()->with('status', 'Jika email tersebut terdaftar, tautan untuk mengatur ulang kata sandi telah dikirim. Periksa kotak masuk email kamu — untuk demo lokal, email tertangkap di Mailpit (http://localhost:8025). Tautan berlaku 60 menit.');
+        return back()->with('status', 'Jika email tersebut terdaftar, tautan untuk mengatur ulang kata sandi telah dikirim. Periksa kotak masuk email kamu. Tautan berlaku 60 menit.');
     }
 
     public function showResetPassword(Request $request, string $token)
