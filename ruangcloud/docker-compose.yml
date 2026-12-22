@@ -27,11 +27,17 @@ services:
       AWS_DEFAULT_REGION: us-east-1
       AWS_ENDPOINT: http://minio:9000
       AWS_USE_PATH_STYLE_ENDPOINT: "true"
-      MAIL_MAILER: smtp
-      MAIL_HOST: mailpit
-      MAIL_PORT: "1025"
-      MAIL_FROM_ADDRESS: noreply@ruangcloud.id
-      MAIL_FROM_NAME: RuangCloud
+      # Email: bawaan Mailpit lokal. Isi MAIL_* di .env untuk SMTP asli
+      # (mis. Gmail: host smtp.gmail.com, port 587, username alamat Gmail,
+      # password = App Password 16 digit, MAIL_SCHEME dikosongkan).
+      MAIL_MAILER: ${MAIL_MAILER:-smtp}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: "${MAIL_PORT:-1025}"
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SCHEME: ${MAIL_SCHEME:-}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-noreply@ruangcloud.id}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-RuangCloud}
       RUN_MIGRATIONS: "1"
       RUN_SEED: "1"
     volumes:
@@ -71,11 +77,17 @@ services:
       AWS_DEFAULT_REGION: us-east-1
       AWS_ENDPOINT: http://minio:9000
       AWS_USE_PATH_STYLE_ENDPOINT: "true"
-      MAIL_MAILER: smtp
-      MAIL_HOST: mailpit
-      MAIL_PORT: "1025"
-      MAIL_FROM_ADDRESS: noreply@ruangcloud.id
-      MAIL_FROM_NAME: RuangCloud
+      # Email: bawaan Mailpit lokal. Isi MAIL_* di .env untuk SMTP asli
+      # (mis. Gmail: host smtp.gmail.com, port 587, username alamat Gmail,
+      # password = App Password 16 digit, MAIL_SCHEME dikosongkan).
+      MAIL_MAILER: ${MAIL_MAILER:-smtp}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: "${MAIL_PORT:-1025}"
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SCHEME: ${MAIL_SCHEME:-}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-noreply@ruangcloud.id}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-RuangCloud}
     volumes:
       - ./.env:/var/www/html/.env:ro
       - app-storage:/var/www/html/storage/app
