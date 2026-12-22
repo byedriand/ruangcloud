@@ -701,22 +701,58 @@ document.addEventListener('click', async (event) => {
      yang sedang dibuka. */
 const isOsFileDrag = (event) => [...(event.dataTransfer?.types || [])].includes('Files');
 
+/* Keterangan saat menyeret file: overlay memberi tahu file akan diunggah
+   ke mana sebelum dilepas, tanpa perlu dialog konfirmasi yang memperlambat. */
+function dropOverlay() {
+    let overlay = document.getElementById('rc-drop-overlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'rc-drop-overlay';
+        overlay.className = 'pointer-events-none fixed inset-0 z-[80] flex items-center justify-center bg-[#052e22]/45 p-6 backdrop-blur-[2px]';
+        overlay.innerHTML = `
+          <div class="flex w-full max-w-md flex-col items-center rounded-3xl border-2 border-dashed border-emerald-300 bg-white/95 px-8 py-10 text-center shadow-2xl">
+            <div class="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+              <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>
+            </div>
+            <p id="rc-drop-overlay-title" class="text-lg font-extrabold text-slate-900">Lepaskan untuk mengunggah</p>
+            <p id="rc-drop-overlay-sub" class="mt-1 text-sm text-slate-500">File langsung diunggah, tanpa konfirmasi tambahan.</p>
+          </div>`;
+        document.body.appendChild(overlay);
+    }
+    return overlay;
+}
+function showDropOverlay(folderName) {
+    const overlay = dropOverlay();
+    overlay.hidden = false;
+    const title = overlay.querySelector('#rc-drop-overlay-title');
+    if (title) title.textContent = folderName
+        ? `Lepaskan untuk mengunggah ke folder "${folderName}"`
+        : 'Lepaskan untuk mengunggah ke folder ini';
+}
+function hideDropOverlay() {
+    const overlay = document.getElementById('rc-drop-overlay');
+    if (overlay) overlay.hidden = true;
+    $$('[data-drop-folder]').forEach((el) => el.classList.remove('drop-active'));
+}
+
 document.addEventListener('dragover', (event) => {
     if (!isOsFileDrag(event)) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = 'copy';
     const target = event.target.closest?.('[data-drop-folder]');
     $$('[data-drop-folder]').forEach((el) => el.classList.toggle('drop-active', el === target));
+    const folderName = target
+        ? (target.querySelector('p.truncate')?.textContent?.trim() || target.textContent.trim())
+        : null;
+    showDropOverlay(folderName);
 });
 document.addEventListener('dragleave', (event) => {
-    if (isOsFileDrag(event) && !event.relatedTarget) {
-        $$('[data-drop-folder]').forEach((el) => el.classList.remove('drop-active'));
-    }
+    if (isOsFileDrag(event) && !event.relatedTarget) hideDropOverlay();
 });
 document.addEventListener('drop', async (event) => {
     if (!isOsFileDrag(event)) return;
     event.preventDefault();
-    $$('[data-drop-folder]').forEach((el) => el.classList.remove('drop-active'));
+    hideDropOverlay();
     const folderEl = event.target.closest?.('[data-drop-folder]');
     const folderId = folderEl
         ? (folderEl.dataset.dropFolder === 'root' ? null : Number(folderEl.dataset.dropFolder))
