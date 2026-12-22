@@ -34,6 +34,8 @@ class RuangCloudSeeder extends Seeder
                 'role'        => $role,
                 'quota_bytes' => $quotaGb * $gb,
                 'is_active'   => $active,
+                // Akun demo dianggap terverifikasi agar tetap bisa masuk.
+                'email_verified_at' => now(),
             ])->save();
         }
 

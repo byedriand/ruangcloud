@@ -25,6 +25,10 @@ class AuthController extends Controller
             return response()->json(['message' => 'Email atau kata sandi salah, atau akun tidak aktif.'], 401);
         }
 
+        if ($user->role === 'user' && ! $user->email_verified_at) {
+            return response()->json(['message' => 'Email belum terverifikasi. Klik tautan verifikasi yang dikirim ke email kamu.'], 403);
+        }
+
         $token = $user->createToken('api')->plainTextToken;
 
         return response()->json([

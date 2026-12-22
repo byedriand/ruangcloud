@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\User;
+use App\Notifications\VerifyEmailNotification;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -65,9 +67,15 @@ class AuthController extends Controller
 
         ActivityLog::record('login', Str::before($user->name, ' ') . ' mendaftar akun baru', [], $user->id);
 
-        // Setelah daftar TIDAK langsung masuk: arahkan ke halaman login
-        // membawa pesan sukses (popup beranimasi tampil di sana).
-        return redirect()->route('login')->with('success', 'Akun berhasil dibuat! Silakan masuk dengan akun barumu untuk mulai menggunakan RuangCloud.');
+        // Email wajib aktif: akun belum bisa masuk sebelum tautan
+        // verifikasi yang dikirim ke email tersebut diklik.
+        try {
+            $user->notify(new VerifyEmailNotification());
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return redirect()->route('login')->with('success', 'Akun berhasil dibuat! Kami mengirim tautan verifikasi ke email kamu. Klik tautan itu untuk mengaktifkan akun, lalu masuk.');
     }
 
     public function login(Request $request)
@@ -105,11 +113,44 @@ class AuthController extends Controller
                 ->onlyInput('email');
         }
 
+        // Akun pengguna yang emailnya belum terverifikasi belum boleh
+        // masuk; kirim ulang tautannya (maksimal sekali per menit).
+        if ($user->role === 'user' && ! $user->email_verified_at) {
+            Auth::logout();
+            if (Cache::add('verify-resend:' . $user->id, true, 60)) {
+                try {
+                    $user->notify(new VerifyEmailNotification());
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+            return back()
+                ->withErrors(['email' => 'Email kamu belum terverifikasi. Tautan verifikasi sudah kami kirim ke email tersebut, klik tautannya untuk mengaktifkan akun.'])
+                ->onlyInput('email');
+        }
+
         $request->session()->regenerate();
         ActivityLog::record('login', Str::before($user->name, ' ') . ' masuk ke sistem');
 
         return redirect()->route($user->role === 'admin' ? 'admin' : 'dashboard')
             ->with('success', 'Login berhasil! Selamat datang kembali, ' . Str::before($user->name, ' ') . '.');
+    }
+
+    /** Klik tautan verifikasi email (bertanda tangan, berlaku 60 menit). */
+    public function verifyEmail(Request $request, int $id, string $hash)
+    {
+        $user = User::findOrFail($id);
+
+        if (! hash_equals(sha1($user->email), $hash)) {
+            abort(403);
+        }
+
+        if (! $user->email_verified_at) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+            ActivityLog::record('login', Str::before($user->name, ' ') . ' memverifikasi emailnya', [], $user->id);
+        }
+
+        return redirect()->route('login')->with('success', 'Email berhasil diverifikasi! Akun kamu sudah aktif, silakan masuk.');
     }
 
     public function logout(Request $request)

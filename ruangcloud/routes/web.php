@@ -29,6 +29,8 @@ Route::get('/admin/masuk', [AuthController::class, 'showAdminLogin'])->name('adm
 Route::post('/admin/masuk', [AuthController::class, 'loginAdmin'])->middleware('throttle:10,1')->name('admin.login.store');
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 Route::post('/register', [AuthController::class, 'register'])->name('register.store');
+Route::get('/verifikasi-email/{id}/{hash}', [AuthController::class, 'verifyEmail'])
+    ->middleware('signed')->name('verification.verify');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Lupa / reset kata sandi (REQ-F-05) — nama rute password.reset dipakai
