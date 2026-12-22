@@ -92,7 +92,7 @@
     <div class="relative flex flex-col justify-center px-6 py-10 sm:px-10 xl:px-14">
       <p class="text-xs font-bold uppercase tracking-wider text-[#078d6d]">Pemulihan akun</p>
       <h2 class="mt-2 text-[32px] font-extrabold leading-tight tracking-[-0.04em] text-[#16241f]">Lupa <span class="grad-text">kata sandi?</span></h2>
-      <p class="mt-2 text-sm leading-5 text-[#64748b]">Masukkan alamat email yang terdaftar. Kami akan mengirimkan tautan untuk mengatur ulang kata sandi kamu.</p>
+      <p class="mt-2 text-sm leading-5 text-[#64748b]">Masukkan alamat email aktif yang terdaftar. Kami akan mengirimkan tautan untuk mengatur ulang kata sandi kamu ke email tersebut.</p>
 
       @if (session('status'))
         <div class="mt-6 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-3.5 text-[13px] leading-6 text-emerald-900 backdrop-blur-md">

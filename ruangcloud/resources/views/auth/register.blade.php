@@ -125,6 +125,7 @@
                    class="h-12 w-full rounded-xl border pl-12 pr-4 text-sm shadow-[inset_0_1px_0_rgba(255,255,255,.9)] outline-none backdrop-blur-md transition placeholder:text-slate-400
                           {{ $errors->has('email') ? 'border-red-300 bg-red-50/60 focus:border-red-400 focus:ring-4 focus:ring-red-400/15' : 'border-white/80 bg-white/60 focus:border-emerald-400 focus:bg-white/85 focus:ring-4 focus:ring-emerald-500/10' }}">
           </div>
+          <span class="mt-1.5 block text-xs leading-5 text-[#64748b]">Gunakan email aktif yang bisa kamu buka, karena tautan atur ulang kata sandi akan dikirim ke email ini.</span>
           @error('email')
             <span class="mt-1.5 flex items-center gap-1 text-xs font-medium text-red-500">
               <svg class="h-3.5 w-3.5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
