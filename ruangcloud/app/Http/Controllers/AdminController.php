@@ -279,10 +279,25 @@ class AdminController extends Controller
         }
 
         $data = $request->validate([
-            'action' => ['required', 'in:toggle_active'],
+            'action' => ['required', 'in:toggle_active,reset_password'],
         ]);
 
         $message = '';
+        $tempPassword = null;
+        if ($data['action'] === 'reset_password') {
+            // Jalan keluar untuk pengguna yang emailnya bukan alamat asli
+            // sehingga tautan reset tidak pernah sampai: admin membuatkan
+            // kata sandi sementara dan menyampaikannya langsung.
+            $tempPassword = \Illuminate\Support\Str::password(12, true, true, false);
+            $user->password = bcrypt($tempPassword);
+            $user->tokens()->delete();
+            $message = "Kata sandi sementara untuk {$user->name} berhasil dibuat.";
+            ActivityLog::record(
+                'login',
+                "Kata sandi akun {$user->name} diatur ulang oleh " . $request->user()->name,
+                ['user_id' => $user->id]
+            );
+        }
         if ($data['action'] === 'toggle_active') {
             $user->is_active = !$user->is_active;
             $status = $user->is_active ? 'diaktifkan' : 'dinonaktifkan';
@@ -298,8 +313,9 @@ class AdminController extends Controller
         $user->save();
 
         return response()->json([
-            'ok'      => true,
-            'message' => $message,
+            'ok'            => true,
+            'message'       => $message,
+            'temp_password' => $tempPassword,
         ]);
     }
 

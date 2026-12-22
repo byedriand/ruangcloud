@@ -119,6 +119,12 @@
                     <x-icon name="lock" class="h-4 w-4 text-slate-500" /> 
                     {{ $user->is_active ? 'Nonaktifkan Akun' : 'Aktifkan Akun' }}
                   </button>
+                  <button type="button" onclick="resetAdminUserPassword({{ $user->id }}, @js($user->name))"
+                          class="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left hover:bg-slate-50"
+                          {{ $user->id === auth()->id() ? 'disabled opacity-50' : '' }}>
+                    <x-icon name="key" class="h-4 w-4 text-slate-500" />
+                    Atur Ulang Kata Sandi
+                  </button>
                   <button type="button" onclick="deleteAdminUser({{ $user->id }})" 
                           class="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-rose-600 hover:bg-rose-50" 
                           {{ $user->id === auth()->id() ? 'disabled opacity-50' : '' }}>
@@ -345,6 +351,25 @@ async function updateAdminUser(userId, action) {
     }
   } catch (err) {
     window.notify?.('Gagal terhubung ke server.');
+  }
+}
+
+async function resetAdminUserPassword(userId, userName) {
+  closeAdminMenus();
+  const ok = await rcAdminConfirm(`Buatkan kata sandi sementara untuk ${userName}? Kata sandi lamanya langsung tidak berlaku.`);
+  if (!ok) return;
+  const csrf = document.querySelector('input[name="_token"]')?.value || '{{ csrf_token() }}';
+  const body = new URLSearchParams({ _token: csrf, _method: 'PATCH', action: 'reset_password' });
+  try {
+    const res = await fetch(`/admin/users/${userId}`, { method: 'POST', body, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+    const data = await res.json();
+    if (data.ok && data.temp_password) {
+      await rcAdminConfirm(`Kata sandi sementara ${userName}: ${data.temp_password} -- sampaikan langsung ke penggunanya dan minta segera diganti setelah masuk.`);
+    } else {
+      notify(data.message || 'Gagal mengatur ulang kata sandi.');
+    }
+  } catch {
+    notify('Gagal mengatur ulang kata sandi.');
   }
 }
 
